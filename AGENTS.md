@@ -120,3 +120,10 @@
 * **Change**: Added pre-flight check `Interview.findOne({ userId, status: "Incompleted" })`. Returns `400 Bad Request` if an ongoing session already exists.
 * **Rationale**: Prevents users from simultaneously running and multitasking multiple interviews under the same account.
 
+
+### [2026-11-22] - README and latest frontend publication
+
+- Expanded README.md with verified feature coverage, the interview flow, local configuration, data models, API endpoints, and build commands.
+- Documented the implementation's browser requirements and existing authentication and ownership boundaries for developers configuring deployments.
+- Corrected the Auth import in client/src/App.jsx to match pages/Auth.jsx on case-sensitive systems.
+- Included the existing local Razorpay profile prefill and report formatting changes in the publication.
