@@ -36,6 +36,7 @@ function Step2Interview({ interviewData, onFinish }) {
   const videoRef = useRef(null);
 
   const currentQuestion = questions[currentIndex];
+  const isLastQuestion = currentIndex === questions.length - 1;
 
 
   useEffect(() => {
@@ -160,10 +161,8 @@ function Step2Interview({ interviewData, onFinish }) {
       } else if (currentQuestion) {
         setIsAnsweringActive(false);// 👈 1. Keep timer locked while preparing & speaking
 
-        await new Promise(r => setTimeout(r, 800));
-
         // If last question (hard level)
-        if (currentIndex === questions.length - 1) {
+        if (isLastQuestion) {
           await speakText("Alright, this one might be a bit more challenging.");
         }
 
@@ -196,13 +195,6 @@ function Step2Interview({ interviewData, onFinish }) {
     return () => clearInterval(timer)
 
   }, [isAnsweringActive]); // 👈 Only depends on whether answering is active!
-
-  useEffect(() => {
-    if (!isIntroPhase && currentQuestion) {
-      setTimeLeft(currentQuestion.timeLimit || 60);
-    }
-  }, [currentIndex]);
-
 
   useEffect(() => {
     if (!("webkitSpeechRecognition" in window)) return;
@@ -271,31 +263,27 @@ function Step2Interview({ interviewData, onFinish }) {
     }
   }
 
-  const handleNext = async () => {
+  const handleNext = () => {
+    window.speechSynthesis.cancel();
+    setIsAIPlaying(false);
+
+    // Keep the final answer and feedback visible until the report arrives.
+    if (isLastQuestion) return finishInterview();
+
+    // Advance immediately. The question effect handles speech before starting the timer.
+    stopMic();
     const nextIndex = currentIndex + 1;
     setAnswer("");
     setFeedback("");
-    setSubtitle(""); // 👈 Clears the previous subtitle when moving to the next question!
-    setIsAnsweringActive(false); // 👈 Keep timer frozen during transition
-    // setTimeLeft(nextIndex);// 👈 Just to reset the count it was a bug
-    setTimeLeft(questions[nextIndex]?.timeLimit || 60);
-
-    if (nextIndex >= questions.length) {
-      finishInterview();
-      return;
-    }
-
-    await speakText("Alright, let's move to the next question.");
-
+    setSubtitle("");
+    setIsAnsweringActive(false);
+    setTimeLeft(questions[nextIndex].timeLimit || 60);
     setCurrentIndex(nextIndex);
-    setTimeout(() => {
-      if (isMicOn) startMic();
-    }, 500);
-
-
   }
 
   const finishInterview = async () => {
+    setIsSubmitting(true)
+    videoRef.current?.pause()
     stopMic()
     setIsMicOn(false)
     try {
@@ -304,6 +292,7 @@ function Step2Interview({ interviewData, onFinish }) {
       console.log(result.data)
       onFinish(result.data)
     } catch (error) {
+      setIsSubmitting(false)
       console.log(error)
     }
   }
@@ -380,7 +369,7 @@ function Step2Interview({ interviewData, onFinish }) {
             <div className='grid grid-cols-2 gap-6 text-center'>
               <div>
                 <span className='text-2xl font-bold text-emerald-600'>{currentIndex + 1}</span>
-                <span className='text-xs text-gray-400'>Current Questions</span>
+                <span className='text-xs text-gray-400'>Current Question</span>
               </div>
 
               <div>
@@ -442,9 +431,9 @@ function Step2Interview({ interviewData, onFinish }) {
 
               <button
                 onClick={handleNext}
-
+                disabled={isSubmitting}
                 className='w-full bg-gradient-to-r from-emerald-600 to-teal-500 text-white py-3 rounded-xl shadow-md hover:opacity-90 transition flex items-center justify-center gap-1'>
-                Next Question <BsArrowRight size={18} />
+                {isSubmitting ? "Finishing..." : isLastQuestion ? "Finish Interview" : "Next Question"} <BsArrowRight size={18} />
               </button>
 
             </motion.div>
